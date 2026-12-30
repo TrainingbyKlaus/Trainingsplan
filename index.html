@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Eisen und Ringe</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Training">
+<meta name="claude:search" content="Trainingstagebuch für einen 8-Wochen-Plan mit Körpergewicht, Grundübungen und Laufen. Sätze eintragen, Vorschläge für die nächste Steigerung erhalten. Schlichte Handy-Ansicht, auch Trainings-App oder Workout-Log.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#e9ebe8;--card:#fff;--ink:#1b2226;--mut:#5d686e;--acc:#b3261e;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#15191c;--card:#20262a;--ink:#eef0ee;--mut:#9da8ad;--acc:#ff7a6b;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#15191c;--card:#20262a;--ink:#eef0ee;--mut:#9da8ad;--acc:#ff7a6b;color-scheme:dark}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:34rem;margin:auto;padding:1rem}
+h1{font-size:1.8rem;margin:.2rem 0;font-stretch:condensed;border-bottom:6px solid var(--acc)}
+nav{display:flex;flex-wrap:wrap;gap:.4rem;margin:.8rem 0}
+button,select,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--mut);border-radius:6px;padding:.5rem}
+button[aria-pressed=true],.main{background:var(--ink);color:var(--bg)}
+section{background:var(--card);padding:.8rem;margin:.6rem 0;border-left:4px solid var(--acc)}
+h2{font-size:1.05rem;margin:0}
+small{color:var(--mut);display:block}
+.set{display:grid;grid-template-columns:2rem 1fr 1fr;gap:.4rem;margin-top:.4rem;align-items:center}
+input{width:100%;min-width:0}
+.tip{color:var(--acc)}
+#ki{white-space:pre-wrap}
+</style></head><body><main>
+<h1>Eisen und Ringe</h1>
+<label>Woche <select id="week"></select></label>
+<nav id="tabs"></nav>
+<div id="view"></div>
+<button class="main" id="save">Training speichern</button>
+<button id="ask" hidden>KI nach nächstem Training fragen</button>
+<p id="msg" role="status"></p>
+<div id="ki"></div>
+</main>
+<script>
+// [Name, Sätze, Ziel, obere Zielzahl (0 = Maximum), Einheit]
+const P={
+"Schwer":[["Klimmzüge",4,"5 Wdh, sauber, etwa 50–60 % vom Maximum",5],["Liegestütze breit",2,"15 Wdh, im Wechsel mit Diamant",15],["Diamant-Liegestütze",2,"8 Wdh, im Wechsel mit breit",8],["Bodyweight Squats",5,"15 Wdh",15],["Dragonfly",3,"10 Wdh",10],["Nacken 1",3,"25 Wdh",25],["Nacken 2",3,"35 Wdh",35],["Wadenheben stehend",3,"15 Wdh",15],["Wadenheben sitzend",3,"20 Wdh",20],["Hängen (aktiv / passiv)",3,"25–30 Sek.",30,"Sek."]],
+"Pyramide":[["Klimmzug-Pyramide",1,"1-2-3-4-3-2-1, vor dem Versagen aufhören. Trag die Gesamtzahl ein (16)",16],["Liegestütz-Pyramide",1,"5-10-15-20-15-10-5, vor dem Versagen aufhören. Trag die Gesamtzahl ein (80)",80],["Bulgarian Split Squats",3,"15 Wdh pro Bein",15],["Beinheben",3,"10–15 Wdh",15],["Nacken 1",3,"25 Wdh",25],["Nacken 2",3,"35 Wdh",35],["Wadenheben stehend",3,"15 Wdh",15],["Wadenheben sitzend",3,"20 Wdh",20],["Hängen (aktiv / passiv)",3,"25–30 Sek.",30,"Sek."]],
+"EMOM":[["Klimmzug EMOM",1,"10 Minuten, 2 Wdh zu Beginn jeder Minute. Trag die Gesamtzahl ein (20)",20],["Liegestütz EMOM",1,"10 Minuten, 6 Wdh zu Beginn jeder Minute. Trag die Gesamtzahl ein (60)",60],["Glute Bridge",3,"12–15 Wdh",15],["Nacken 1",3,"25 Wdh",25],["Nacken 2",3,"35 Wdh",35],["Hängen (aktiv / passiv)",3,"25–30 Sek.",30,"Sek."]]};
+const G=[[[["Frontbeuge (FS)",4,"4 × 5 mit 50,0 kg",5,"Wdh",50.0],["Kreuzheben (DL)",3,"3 × 5 mit 84,0 kg",5,"Wdh",84.0],["Bankdrücken (BP)",4,"4 × 5 mit 41,0 kg",5,"Wdh",41.0],["LH-Rudern",3,"3 × 8 mit 41,0 kg",8,"Wdh",41.0]],[["Frontbeuge (FS)",4,"4 × 5 mit 40,0 kg",5,"Wdh",40.0],["Kreuzheben (DL)",3,"3 × 5 mit 67,0 kg",5,"Wdh",67.0],["Bankdrücken (BP)",4,"4 × 5 mit 33,0 kg",5,"Wdh",33.0],["Military Press (MP)",3,"3 × 6 mit 36,5 kg",6,"Wdh",36.5],["Beinbeuger (LC)",3,"3 × 10 mit 25,0 kg",10,"Wdh",25.0],["Wadenheben",4,"4 × 12 mit 85,0 kg",12,"Wdh",85.0],["Lauf",1,"45 Min, 7,5 km/h (ca. 5,6 km)",0,"Min."]],[["Frontbeuge (FS)",4,"4 × 5 mit 45,0 kg",5,"Wdh",45.0],["Kreuzheben (DL)",3,"3 × 5 mit 75,5 kg",5,"Wdh",75.5],["Bankdrücken (BP)",4,"4 × 5 mit 37,0 kg",5,"Wdh",37.0],["Military Press (MP)",3,"3 × 6 mit 38,0 kg",6,"Wdh",38.0],["LH-Rudern",3,"3 × 8 mit 37,0 kg",8,"Wdh",37.0],["Beinbeuger (LC)",3,"3 × 10 mit 27,5 kg",10,"Wdh",27.5],["Wadenheben",4,"4 × 12 mit 90,0 kg",12,"Wdh",90.0],["Lauf",1,"25 Min, 8,5 km/h (ca. 3,5 km)",0,"Min."]]],[[["Frontbeuge (FS)",5,"5 × 5 mit 51,5 kg",5,"Wdh",51.5],["Kreuzheben (DL)",4,"4 × 5 mit 87,0 kg",5,"Wdh",87.0],["Bankdrücken (BP)",5,"5 × 5 mit 42,5 kg",5,"Wdh",42.5],["LH-Rudern",3,"3 × 8 mit 42,5 kg",8,"Wdh",42.5]],[["Frontbeuge (FS)",5,"5 × 5 mit 41,0 kg",5,"Wdh",41.0],["Kreuzheben (DL)",4,"4 × 5 mit 69,5 kg",5,"Wdh",69.5],["Bankdrücken (BP)",5,"5 × 5 mit 34,0 kg",5,"Wdh",34.0],["Military Press (MP)",3,"3 × 6 mit 37,5 kg",6,"Wdh",37.5],["Beinbeuger (LC)",3,"3 × 10 mit 27,5 kg",10,"Wdh",27.5],["Wadenheben",4,"4 × 12 mit 90,0 kg",12,"Wdh",90.0],["Lauf",1,"45 Min, 7,8 km/h (ca. 5,8 km)",0,"Min."]],[["Frontbeuge (FS)",5,"5 × 5 mit 46,5 kg",5,"Wdh",46.5],["Kreuzheben (DL)",4,"4 × 5 mit 78,5 kg",5,"Wdh",78.5],["Bankdrücken (BP)",5,"5 × 5 mit 38,0 kg",5,"Wdh",38.0],["Military Press (MP)",3,"3 × 6 mit 39,0 kg",6,"Wdh",39.0],["LH-Rudern",3,"3 × 8 mit 38,0 kg",8,"Wdh",38.0],["Beinbeuger (LC)",3,"3 × 10 mit 30,0 kg",10,"Wdh",30.0],["Wadenheben",4,"4 × 12 mit 95,0 kg",12,"Wdh",95.0],["Lauf",1,"25 Min, 9,0 km/h (ca. 3,7 km)",0,"Min."]]],[[["Frontbeuge (FS)",4,"4 × 5 mit 53,5 kg",5,"Wdh",53.5],["Kreuzheben (DL)",3,"3 × 5 mit 89,5 kg",5,"Wdh",89.5],["Bankdrücken (BP)",4,"4 × 5 mit 43,5 kg",5,"Wdh",43.5],["LH-Rudern",3,"3 × 8 mit 43,5 kg",8,"Wdh",43.5]],[["Frontbeuge (FS)",4,"4 × 5 mit 43,0 kg",5,"Wdh",43.0],["Kreuzheben (DL)",3,"3 × 5 mit 71,5 kg",5,"Wdh",71.5],["Bankdrücken (BP)",4,"4 × 5 mit 35,0 kg",5,"Wdh",35.0],["Military Press (MP)",4,"4 × 6 mit 38,5 kg",6,"Wdh",38.5],["Beinbeuger (LC)",3,"3 × 10 mit 30,0 kg",10,"Wdh",30.0],["Wadenheben",5,"5 × 12 mit 95,0 kg",12,"Wdh",95.0],["Lauf",1,"50 Min, 8,0 km/h (ca. 6,6 km)",0,"Min."]],[["Frontbeuge (FS)",4,"4 × 5 mit 48,0 kg",5,"Wdh",48.0],["Kreuzheben (DL)",3,"3 × 5 mit 80,5 kg",5,"Wdh",80.5],["Bankdrücken (BP)",4,"4 × 5 mit 39,0 kg",5,"Wdh",39.0],["Military Press (MP)",3,"3 × 6 mit 40,0 kg",6,"Wdh",40.0],["LH-Rudern",3,"3 × 8 mit 39,0 kg",8,"Wdh",39.0],["Beinbeuger (LC)",3,"3 × 10 mit 32,5 kg",10,"Wdh",32.5],["Wadenheben",4,"4 × 12 mit 100,0 kg",12,"Wdh",100.0],["Lauf",1,"25 Min, 9,2 km/h (ca. 3,8 km)",0,"Min."]]],[[["Frontbeuge (FS)",5,"5 × 5 mit 55,0 kg",5,"Wdh",55.0],["Kreuzheben (DL)",4,"4 × 5 mit 92,0 kg",5,"Wdh",92.0],["Bankdrücken (BP)",5,"5 × 5 mit 45,0 kg",5,"Wdh",45.0],["LH-Rudern",3,"3 × 8 mit 45,0 kg",8,"Wdh",45.0]],[["Frontbeuge (FS)",5,"5 × 5 mit 44,0 kg",5,"Wdh",44.0],["Kreuzheben (DL)",4,"4 × 5 mit 73,5 kg",5,"Wdh",73.5],["Bankdrücken (BP)",5,"5 × 5 mit 36,0 kg",5,"Wdh",36.0],["Military Press (MP)",4,"4 × 6 mit 40,0 kg",6,"Wdh",40.0],["Beinbeuger (LC)",3,"3 × 10 mit 32,5 kg",10,"Wdh",32.5],["Wadenheben",5,"5 × 12 mit 100,0 kg",12,"Wdh",100.0],["Lauf",1,"50 Min, 8,2 km/h (ca. 6,8 km)",0,"Min."]],[["Frontbeuge (FS)",5,"5 × 5 mit 49,5 kg",5,"Wdh",49.5],["Kreuzheben (DL)",4,"4 × 5 mit 83,0 kg",5,"Wdh",83.0],["Bankdrücken (BP)",5,"5 × 5 mit 40,5 kg",5,"Wdh",40.5],["Military Press (MP)",3,"3 × 6 mit 41,0 kg",6,"Wdh",41.0],["LH-Rudern",3,"3 × 8 mit 40,5 kg",8,"Wdh",40.5],["Beinbeuger (LC)",3,"3 × 10 mit 35,0 kg",10,"Wdh",35.0],["Wadenheben",4,"4 × 12 mit 105,0 kg",12,"Wdh",105.0],["Lauf",1,"25 Min, 9,5 km/h (ca. 4,0 km)",0,"Min."]]],[[["Frontbeuge (FS)",3,"3 × 5 mit 45,0 kg",5,"Wdh",45.0],["Kreuzheben (DL)",2,"2 × 5 mit 75,0 kg",5,"Wdh",75.0],["Bankdrücken (BP)",3,"3 × 5 mit 37,0 kg",5,"Wdh",37.0],["LH-Rudern",2,"2 × 8 mit 37,0 kg",8,"Wdh",37.0]],[["Frontbeuge (FS)",2,"2 × 5 mit 36,0 kg",5,"Wdh",36.0],["Kreuzheben (DL)",2,"2 × 5 mit 60,0 kg",5,"Wdh",60.0],["Bankdrücken (BP)",2,"2 × 5 mit 30,0 kg",5,"Wdh",30.0],["Military Press (MP)",2,"2 × 6 mit 32,0 kg",6,"Wdh",32.0],["Beinbeuger (LC)",2,"2 × 10 mit 20,0 kg",10,"Wdh",20.0],["Wadenheben",3,"3 × 12 mit 80,0 kg",12,"Wdh",80.0],["Lauf",1,"30 Min, 7,5 km/h (ca. 3,7 km)",0,"Min."]],[["Frontbeuge (FS)",2,"2 × 5 mit 40,5 kg",5,"Wdh",40.5],["Kreuzheben (DL)",2,"2 × 5 mit 67,5 kg",5,"Wdh",67.5],["Bankdrücken (BP)",2,"2 × 5 mit 33,5 kg",5,"Wdh",33.5],["Military Press (MP)",2,"2 × 6 mit 34,5 kg",6,"Wdh",34.5],["LH-Rudern",2,"2 × 8 mit 33,5 kg",8,"Wdh",33.5],["Beinbeuger (LC)",2,"2 × 10 mit 25,0 kg",10,"Wdh",25.0],["Wadenheben",3,"3 × 12 mit 85,0 kg",12,"Wdh",85.0],["Lauf",1,"15 Min, 8,5 km/h (ca. 2,1 km)",0,"Min."]]],[[["Frontbeuge (FS)",4,"4 × 5 mit 57,0 kg",5,"Wdh",57.0],["Kreuzheben (DL)",3,"3 × 5 mit 95,0 kg",5,"Wdh",95.0],["Bankdrücken (BP)",4,"4 × 5 mit 47,0 kg",5,"Wdh",47.0],["LH-Rudern",3,"3 × 8 mit 47,0 kg",8,"Wdh",47.0]],[["Frontbeuge (FS)",4,"4 × 5 mit 45,5 kg",5,"Wdh",45.5],["Kreuzheben (DL)",3,"3 × 5 mit 76,0 kg",5,"Wdh",76.0],["Bankdrücken (BP)",4,"4 × 5 mit 37,5 kg",5,"Wdh",37.5],["Military Press (MP)",3,"3 × 6 mit 42,0 kg",6,"Wdh",42.0],["Beinbeuger (LC)",3,"3 × 10 mit 35,0 kg",10,"Wdh",35.0],["Wadenheben",4,"4 × 12 mit 105,0 kg",12,"Wdh",105.0],["Lauf",1,"50 Min, 8,2 km/h (ca. 6,8 km)",0,"Min."]],[["Frontbeuge (FS)",4,"4 × 5 mit 51,5 kg",5,"Wdh",51.5],["Kreuzheben (DL)",3,"3 × 5 mit 85,5 kg",5,"Wdh",85.5],["Bankdrücken (BP)",4,"4 × 5 mit 42,5 kg",5,"Wdh",42.5],["Military Press (MP)",3,"3 × 6 mit 43,5 kg",6,"Wdh",43.5],["LH-Rudern",3,"3 × 8 mit 42,5 kg",8,"Wdh",42.5],["Beinbeuger (LC)",3,"3 × 10 mit 35,0 kg",10,"Wdh",35.0],["Wadenheben",4,"4 × 12 mit 110,0 kg",12,"Wdh",110.0],["Lauf",1,"25 Min, 9,5 km/h (ca. 4,0 km)",0,"Min."]]],[[["Frontbeuge (FS)",5,"5 × 5 mit 58,5 kg",5,"Wdh",58.5],["Kreuzheben (DL)",4,"4 × 5 mit 97,5 kg",5,"Wdh",97.5],["Bankdrücken (BP)",5,"5 × 5 mit 48,5 kg",5,"Wdh",48.5],["LH-Rudern",3,"3 × 8 mit 48,5 kg",8,"Wdh",48.5]],[["Frontbeuge (FS)",5,"5 × 5 mit 47,0 kg",5,"Wdh",47.0],["Kreuzheben (DL)",4,"4 × 5 mit 78,0 kg",5,"Wdh",78.0],["Bankdrücken (BP)",5,"5 × 5 mit 39,0 kg",5,"Wdh",39.0],["Military Press (MP)",4,"4 × 6 mit 43,0 kg",6,"Wdh",43.0],["Beinbeuger (LC)",3,"3 × 10 mit 37,5 kg",10,"Wdh",37.5],["Wadenheben",5,"5 × 12 mit 110,0 kg",12,"Wdh",110.0],["Lauf",1,"55 Min, 8,4 km/h (ca. 7,7 km)",0,"Min."]],[["Frontbeuge (FS)",5,"5 × 5 mit 52,5 kg",5,"Wdh",52.5],["Kreuzheben (DL)",4,"4 × 5 mit 87,5 kg",5,"Wdh",87.5],["Bankdrücken (BP)",5,"5 × 5 mit 43,5 kg",5,"Wdh",43.5],["Military Press (MP)",3,"3 × 6 mit 44,5 kg",6,"Wdh",44.5],["LH-Rudern",3,"3 × 8 mit 43,5 kg",8,"Wdh",43.5],["Beinbeuger (LC)",3,"3 × 10 mit 37,5 kg",10,"Wdh",37.5],["Wadenheben",4,"4 × 12 mit 115,0 kg",12,"Wdh",115.0],["Lauf",1,"25 Min, 9,7 km/h (ca. 4,0 km)",0,"Min."]]],[[["Frontbeuge (FS)",3,"3 × 5 mit 60,0 kg",5,"Wdh",60.0],["Kreuzheben (DL)",3,"3 × 5 mit 100,0 kg",5,"Wdh",100.0],["Bankdrücken (BP)",3,"3 × 5 mit 50,0 kg",5,"Wdh",50.0],["LH-Rudern",3,"3 × 8 mit 50,0 kg",8,"Wdh",50.0]],[["Frontbeuge (FS)",2,"2 × 5 mit 48,0 kg",5,"Wdh",48.0],["Kreuzheben (DL)",2,"2 × 5 mit 80,0 kg",5,"Wdh",80.0],["Bankdrücken (BP)",2,"2 × 5 mit 40,0 kg",5,"Wdh",40.0],["Military Press (MP)",2,"2 × 6 mit 40,0 kg",6,"Wdh",40.0],["Beinbeuger (LC)",2,"2 × 10 mit 30,0 kg",10,"Wdh",30.0],["Wadenheben",3,"3 × 12 mit 100,0 kg",12,"Wdh",100.0],["Lauf",1,"30 Min, 8,0 km/h (ca. 4,0 km)",0,"Min."]],[["Frontbeuge (FS)",2,"2 × 5 mit 54,0 kg",5,"Wdh",54.0],["Kreuzheben (DL)",2,"2 × 5 mit 90,0 kg",5,"Wdh",90.0],["Bankdrücken (BP)",2,"2 × 5 mit 45,0 kg",5,"Wdh",45.0],["Military Press (MP)",2,"2 × 6 mit 42,0 kg",6,"Wdh",42.0],["LH-Rudern",2,"2 × 8 mit 45,0 kg",8,"Wdh",45.0],["Beinbeuger (LC)",2,"2 × 10 mit 30,0 kg",10,"Wdh",30.0],["Wadenheben",3,"3 × 12 mit 100,0 kg",12,"Wdh",100.0],["Lauf",1,"15 Min, 10,0 km/h (ca. 2,5 km)",0,"Min."]]]];
+const D=["Tag A schwer","Tag B leicht","Tag C mittel"];
+// Tag B: Frontbeuge und Bankdrücken für Muskelaufbau mit 8 Wdh, in Woche 5 und 8 nur 2 Sätze
+G.forEach((w,i)=>w[1].forEach(x=>{if(/^(Frontbeuge|Bankdrücken)/.test(x[0])){x[1]=i==4||i==7?2:3;x[3]=8;x[2]=x[2].replace(/^.*mit /,x[1]+" × 8 mit ")}}));
+// Feste Satzzahlen in allen Wochen und an allen Gym-Tagen
+G.forEach(w=>w.forEach(d=>d.forEach(x=>{const n=/^(Frontbeuge|Kreuzheben|Bankdrücken)/.test(x[0])?5:/^(LH-Rudern|Military)/.test(x[0])?4:0;if(n){x[1]=n;x[2]=x[2].replace(/^\d+/,n)}})));
+// Startgewichte 5x5: Frontbeuge 50, Kreuzheben 100, Bankdrücken 50, Rudern 60, Military 40; B = 80 %, C = 90 % von A
+G.forEach(w=>{const d={Frontbeuge:0,Kreuzheben:16,"Bankdrücken":9,"LH-Rudern":19},A={};w[0].forEach(x=>{const k=x[0].split(" ")[0];if(k in d)A[k]=x[5]+d[k]});w.forEach((day,j)=>day.forEach(x=>{const k=x[0].split(" ")[0];let v;if(k in A)v=Math.round(A[k]*[1,.8,.9][j]*2)/2;else if(k=="Military")v=x[5]-(j==1?4.5:2);else return;x[5]=v;x[2]=x[2].replace(/mit .*/,"mit "+String(v).replace(".",",")+" kg")}))});
+const L={"Zug":["Ringrudern schräg","Ringrudern waagerecht","Negative Klimmzüge","Klimmzüge","Klimmzüge mit Gewicht"],"Druck":["Liegestütze erhöht","Liegestütze","Diamond Push-ups","Ring-Liegestütze","Ringdips"],"Beine":["Kniebeugen","Tiefe Kniebeugen","Split Squats","Bulgarian Split Squats","Pistol Squat an den Ringen"],"Rumpf":["Knieheben liegend","Beinheben liegend","Knieheben hängend","Beinheben hängend","Zehen zur Stange"]};
+const list=t=>P[t]||G[$("week").value-1][D.indexOf(t)];
+const $=i=>document.getElementById(i);
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+let log=ls("log")||[],steps=ls("steps")||{},draft=ls("draft")||{},tab=Object.keys(P)[0],col=null,sample=null;
+for(let i=1;i<=8;i++)$("week").add(new Option(i,i));
+$("week").value=ls("week")||1;$("week").onchange=e=>{ls("week",+e.target.value);draft={};ls("draft",draft);render()};
+const num=s=>parseFloat(String(s).replace(",","."))||0;
+function tip(x){
+ const last=[...log].reverse().filter(s=>s.day==tab).map(s=>s.e[x[0]]).find(Boolean);
+ if(!last)return"Noch kein Eintrag: starte vorsichtig.";
+ const txt="Zuletzt "+last.map(s=>(s[0]?s[0]+(x[0]=="Lauf"?" km / ":" kg × "):"")+s[1]).join(", ")+". ";
+ if(!P[tab])return txt+"Heute gilt die Planvorgabe.";
+ const u=x[4]||"Wdh",done=x[3]&&last.length>=x[1]&&last.every(s=>num(s[1])>=x[3]);
+ if(done)return txt+(num(last[0][0])?"Ziel erreicht: +2,5 kg.":"Ziel erreicht: schwerere Variante oder etwas mehr.");
+ return txt+"Versuche +"+(u=="Sek."?"5 Sek.":"1 Wdh")+" in einem Satz.";
+}
+function render(){
+ $("tabs").replaceChildren(...[...D,...Object.keys(P),"Stufen"].map(n=>{const b=el("button",n);b.setAttribute("aria-pressed",n==tab);b.onclick=()=>{tab=n;$("msg").textContent=$("ki").textContent="";render()};return b}));
+ const v=$("view");v.replaceChildren();
+ $("save").hidden=tab=="Stufen";$("ask").hidden=!sample||tab=="Stufen";
+ if(tab=="Stufen"){for(const[k,a]of Object.entries(L)){const s=el("section"),sel=el("select");a.forEach((n,i)=>sel.add(new Option((i+1)+". "+n,i)));sel.value=steps[k]||0;sel.setAttribute("aria-label",k);sel.onchange=()=>{steps[k]=+sel.value;ls("steps",steps);put("stufen",{steps})};s.append(el("h2",k),sel,el("small","Nächste Stufe, wenn 3 × 12 saubere Wdh gelingen."));v.append(s)}return}
+ for(const x of list(tab)){
+  const s=el("section");s.append(el("h2",x[0]),el("small","Ziel: "+x[2]),el("small",tip(x),"tip"));
+  for(let i=0;i<x[1];i++){const r=el("div",null,"set");r.append(el("span",i+1));
+   [x[0]=="Lauf"?"km":"kg",x[4]||"Wdh"].forEach((u,j)=>{const n=el("input"),k=tab+"|"+x[0]+"|"+i+"|"+j;n.inputMode="decimal";n.placeholder=j==0&&x[5]?x[5]+" kg":u;n.setAttribute("aria-label",x[0]+" Satz "+(i+1)+" "+u);n.value=draft[k]||"";n.oninput=()=>{draft[k]=n.value;ls("draft",draft)};r.append(n)});
+   s.append(r)}
+  v.append(s)}
+}
+async function put(id,data){if(!col)return true;try{await col.doc(id).set(data);return true}catch(e){return false}}
+$("save").onclick=async()=>{
+ const e={};
+ for(const x of list(tab)){const a=[];for(let i=0;i<x[1];i++){const k=tab+"|"+x[0]+"|"+i+"|",w=draft[k+0]||"",r=draft[k+1]||"";if(r)a.push([w||(x[5]?String(x[5]):""),r]);delete draft[k+0];delete draft[k+1]}if(a.length)e[x[0]]=a}
+ if(!Object.keys(e).length){$("msg").textContent="Trag zuerst Wiederholungen oder Zeit ein.";return}
+ const s={t:Date.now(),week:+$("week").value,day:tab,e};
+ log.push(s);ls("log",log);ls("draft",draft);render();
+ $("msg").textContent=await put("s"+s.t,s)?"Training gespeichert.":"Nur auf diesem Gerät gespeichert.";
+};
+$("ask").onclick=async()=>{
+ const day=tab;$("ki").textContent="Die KI denkt nach …";
+ try{await sample("Du bist ein vorsichtiger Trainingscoach (Pavel Tsatsouline für Grundübungen: wenig Wdh, nie bis zum Versagen). Antworte kurz auf Deutsch, ohne Markdown: konkrete Vorgaben für das nächste Training '"+day+"', Woche "+$("week").value+" von 8. Bei Schmerzen oder Leistungsabfall entlasten.\nPlan: "+JSON.stringify(list(day))+"\nLetzte Einträge: "+JSON.stringify(log.slice(-12)),{onText:({text})=>$("ki").textContent=text,cache:false})}
+ catch(e){$("ki").textContent="Die KI ist gerade nicht verfügbar. Die Vorschläge bei den Übungen gelten weiter."}
+};
+render();
+(async()=>{
+ if(!window.claude)return;
+ claude.use("sample").then(s=>{sample=s;$("ask").hidden=!s||tab=="Stufen"});
+ const db=await claude.use("db"),user=await claude.use("user");if(!db||!user)return;
+ try{const c=db.collection("data/users/"+await user.id()),q=await c.get();col=c;
+  const all=new Map(log.map(s=>["s"+s.t,s]));
+  q.docs.forEach(d=>{if(d.id=="stufen")steps={...d.data().steps};else all.set(d.id,d.data())});
+  log=[...all.values()].sort((a,b)=>a.t-b.t);ls("log",log);
+  if(!document.activeElement||document.activeElement.tagName!="INPUT")render();
+ }catch(e){$("msg").textContent="Synchronisation nicht erreichbar, Einträge bleiben auf diesem Gerät."}
+})();
+</script></body></html>
