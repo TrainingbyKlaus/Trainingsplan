@@ -48,7 +48,16 @@ G.forEach(w=>w.forEach(d=>d.forEach(x=>{const n=/^(Frontbeuge|Kreuzheben|Bankdr�
 // Startgewichte 5x5: Frontbeuge 50, Kreuzheben 100, Bankdrücken 50, Rudern 60, Military 40; B = 80 %, C = 90 % von A
 G.forEach(w=>{const d={Frontbeuge:0,Kreuzheben:16,"Bankdrücken":9,"LH-Rudern":19},A={};w[0].forEach(x=>{const k=x[0].split(" ")[0];if(k in d)A[k]=x[5]+d[k]});w.forEach((day,j)=>day.forEach(x=>{const k=x[0].split(" ")[0];let v;if(k in A)v=Math.round(A[k]*[1,.8,.9][j]*2)/2;else if(k=="Military")v=x[5]-(j==1?4.5:2);else return;x[5]=v;x[2]=x[2].replace(/mit .*/,"mit "+String(v).replace(".",",")+" kg")}))});
 const L={"Zug":["Ringrudern schräg","Ringrudern waagerecht","Negative Klimmzüge","Klimmzüge","Klimmzüge mit Gewicht"],"Druck":["Liegestütze erhöht","Liegestütze","Diamond Push-ups","Ring-Liegestütze","Ringdips"],"Beine":["Kniebeugen","Tiefe Kniebeugen","Split Squats","Bulgarian Split Squats","Pistol Squat an den Ringen"],"Rumpf":["Knieheben liegend","Beinheben liegend","Knieheben hängend","Beinheben hängend","Zehen zur Stange"]};
-const list=t=>P[t]||G[$("week").value-1][D.indexOf(t)];
+const light=w=>w==5||w==8;
+// Doppelte Progression: erst Wiederholungen aufbauen, dann Gewicht
+const list=t=>{if(P[t])return P[t];const w=+$("week").value,i=D.indexOf(t);return G[w-1][i].map(x=>{
+ if(x[0]=="Lauf")return x;
+ const b=G[0][i].find(y=>y[0]==x[0])||x,lo=b[3],hi=lo+3,step=/^(Bankdrücken|Military)/.test(x[0])?2:2.5;
+ let kg=b[5],why="Startgewicht.";
+ const last=[...log].reverse().find(s=>s.day==t&&!light(s.week)&&s.e[x[0]]);
+ if(last){const a=last.e[x[0]],used=Math.min(...a.map(s=>num(s[0])))||b[5],up=a.length>=b[1]&&a.every(s=>num(s[1])>=hi);kg=up?used+step:used;why=up?"Alle Sätze bei "+hi+" Wdh: heute +"+step+" kg.":"Gewicht halten, Wdh aufbauen."}
+ let n=b[1];if(light(w)){n=Math.min(3,n);kg=Math.round(kg*1.8)/2;why="Leichte Woche: weniger Sätze und Gewicht."}
+ return[x[0],n,n+" × "+(light(w)?lo:lo+"–"+hi)+" mit "+String(kg).replace(".",",")+" kg",hi,"Wdh",kg,why]})};
 const $=i=>document.getElementById(i);
 const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
 const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
@@ -57,6 +66,7 @@ for(let i=1;i<=8;i++)$("week").add(new Option(i,i));
 $("week").value=ls("week")||1;$("week").onchange=e=>{ls("week",+e.target.value);draft={};ls("draft",draft);render()};
 const num=s=>parseFloat(String(s).replace(",","."))||0;
 function tip(x){
+ if(x[6])return x[6]+" 1–2 Wdh in Reserve lassen.";
  const last=[...log].reverse().filter(s=>s.day==tab).map(s=>s.e[x[0]]).find(Boolean);
  if(!last)return"Noch kein Eintrag: starte vorsichtig.";
  const txt="Zuletzt "+last.map(s=>(s[0]?s[0]+(x[0]=="Lauf"?" km / ":" kg × "):"")+s[1]).join(", ")+". ";
